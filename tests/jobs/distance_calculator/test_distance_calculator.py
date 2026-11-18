@@ -1,3 +1,4 @@
+import argparse
 import math
 from datetime import date
 from pathlib import Path
@@ -7,42 +8,25 @@ import pytest
 from pydantic import ValidationError
 from ruamel.yaml import YAML
 
-from everest_models.forward_models import get_forward_models
 from everest_models.jobs.fm_distance_calculator import tasks as distance_tasks
-from everest_models.jobs.fm_distance_calculator.cli import load_config
 from everest_models.jobs.fm_distance_calculator.config_model import (
     DistanceConfig,
     PolygonCalculation,
 )
-from everest_models.jobs.fm_distance_calculator.parser import build_argument_parser
 from everest_models.jobs.fm_distance_calculator.tasks import (
     aggregate_distance,
     point_to_segment_distance_3d,
     run,
 )
-
-
-def test_forward_model_is_discovered_and_parser_accepts_case_base():
-    assert "distance_calculator" in get_forward_models()
-
-    options = build_argument_parser().parse_args(
-        ["-c", "distances.yml", "-cn", "model/CASE"]
-    )
-    assert options.case_name.name == "CASE"
-    assert options.egrid is None
-    options = build_argument_parser().parse_args(
-        ["-c", "distances.yml", "-cn", "model/CASE", "--egrid", "model/OTHER.EGRID"]
-    )
-    assert options.case_name.name == "CASE"
-    assert options.egrid.name == "OTHER.EGRID"
+from everest_models.jobs.shared.validators import parse_file
 
 
 def test_load_config_requires_distance_calculations(tmp_path):
     config_path = tmp_path / "config.yml"
     config_path.write_text("distance-calculations: []\n", encoding="utf-8")
 
-    with pytest.raises(ValidationError, match="at least 1 item"):
-        load_config(config_path)
+    with pytest.raises(argparse.ArgumentTypeError, match="at least 1 item"):
+        parse_file(str(config_path), DistanceConfig)
 
 
 def test_load_config_validates_nested_property_and_polygon_points(tmp_path):
@@ -60,7 +44,7 @@ def test_load_config_validates_nested_property_and_polygon_points(tmp_path):
         encoding="utf-8",
     )
 
-    calculation = load_config(config_path).distance_calculations[0]
+    calculation = parse_file(str(config_path), DistanceConfig).distance_calculations[0]
     assert isinstance(calculation, PolygonCalculation)
     assert calculation.points == ((0, 0, 0), (1, 0, 0))
     assert calculation.properties[0].date == date(2040, 1, 1)
@@ -174,7 +158,7 @@ def test_reference_config_covers_all_distance_types():
         / "distance_calculator"
         / "example.yml"
     )
-    calculations = load_config(config_path).distance_calculations
+    calculations = parse_file(str(config_path), DistanceConfig).distance_calculations
     assert {calculation.type for calculation in calculations} == {
         "fault",
         "well",
@@ -193,14 +177,14 @@ def test_reference_config_covers_all_distance_types():
 )
 def test_aggregate_distance(aggregation, expected):
     assert (
-        aggregate_distance([5.0, math.inf, 1.0, 3.0], [0, 1, 2, 3], aggregation)
+        aggregate_distance([(0, 5.0), (1, math.inf), (2, 1.0), (3, 3.0)], aggregation)
         == expected
     )
 
 
 def test_aggregate_distance_excludes_exact_zero():
-    assert aggregate_distance([0.0, 2.0], [0, 1], "min") == (1, 2.0)
-    assert aggregate_distance([0.0], [0], "min") == (None, None)
+    assert aggregate_distance([(0, 0.0), (1, 2.0)], "min") == (1, 2.0)
+    assert aggregate_distance([(0, 0.0)], "min") == (None, None)
 
 
 def test_point_to_segment_distance():
@@ -248,23 +232,20 @@ def test_fault_distance_uses_generated_resinsight_property_and_excludes_zero(
         grid_property=lambda *_args: [0.0, 1.0],
     )
 
-    assert (
-        run(
-            DistanceConfig.model_validate(
-                {
-                    "distance-calculations": [
-                        {
-                            "type": "fault",
-                            "name": "F4",
-                            "properties": [{"name": "SGAS"}],
-                            "output": "F4_DISTANCE",
-                        }
-                    ]
-                }
-            ),
-            case,
-        )
-        == 0
+    run(
+        DistanceConfig.model_validate(
+            {
+                "distance-calculations": [
+                    {
+                        "type": "fault",
+                        "name": "F4",
+                        "properties": [{"name": "SGAS"}],
+                        "output": "F4_DISTANCE",
+                    }
+                ]
+            }
+        ),
+        case,
     )
     assert (tmp_path / "F4_DISTANCE").read_text() == "1\n"
 
@@ -297,23 +278,20 @@ def test_well_distance_uses_connected_cells_and_excludes_zero(tmp_path, monkeypa
         grid_property=lambda *_args: [0.0, 0.0],
     )
 
-    assert (
-        run(
-            DistanceConfig.model_validate(
-                {
-                    "distance-calculations": [
-                        {
-                            "type": "well",
-                            "name": "LEG_1",
-                            "properties": [{"name": "SGAS"}],
-                            "output": "LEG_1_DISTANCE",
-                        }
-                    ]
-                }
-            ),
-            case,
-        )
-        == 0
+    run(
+        DistanceConfig.model_validate(
+            {
+                "distance-calculations": [
+                    {
+                        "type": "well",
+                        "name": "LEG_1",
+                        "properties": [{"name": "SGAS"}],
+                        "output": "LEG_1_DISTANCE",
+                    }
+                ]
+            }
+        ),
+        case,
     )
     assert (tmp_path / "LEG_1_DISTANCE").read_text() == "5\n"
 
@@ -373,7 +351,7 @@ def test_run_defaults_aggregation_and_distance_map(
         {"distance-calculations": [calculation], **default_distance_map}
     )
 
-    assert run(config, case) == 0
+    run(config, case)
     assert (tmp_path / "P1_POLYGON_DISTANCE").read_text() == expected_scalar
     map_path = tmp_path / "P1_POLYGON_DISTANCE_map"
     assert map_path.exists() is expected_map
@@ -443,7 +421,7 @@ def test_output_date_controls_timestep_filter(
         }
     )
 
-    assert run(config, case) == 0
+    run(config, case)
     assert (tmp_path / "P1_POLYGON_DISTANCE").read_text() == expected_distance
     assert (
         f"SGAS >= 0.1 @ {expected_scope} ({expected_cell_count} cells)"
@@ -498,7 +476,7 @@ def test_properties_select_cells_passing_all_filters_on_their_own_dates(
         }
     )
 
-    assert run(config, case) == 0
+    run(config, case)
     assert (tmp_path / "P1_POLYGON_DISTANCE").read_text() == "1\n"
     assert (
         "SGAS >= 0.1 @ 2040-01-01 AND SWAT >= 0.1 @ 2041-01-01 (1 cells)"
