@@ -15,11 +15,11 @@ from .npv_config import NPVConfig
 # Compatibility workaround for breaking changes in resdata>=7
 resdata_major_version = Version(version("resdata")).major
 if resdata_major_version >= 7:
-    from resdata.util.util import TimeLike
+    from resdata.util.util import CTime
 
-    TimeVector = Sequence[TimeLike]
+    TimeVector = Sequence[CTime]
 else:
-    from resdata.util.util import TimeVector  # type: ignore[no-redef]
+    from resdata.util.util import TimeVector  # type: ignore[no-redef, attr-defined]
 
 logger = logging.getLogger(__name__)
 
