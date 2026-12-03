@@ -33,7 +33,7 @@ def strip_dates(
 
     valid_date = True
     date_inx = 0
-    for kw in ecl_file:
+    for kw in ecl_file:  # type: ignore[attr-defined]
         tmptype, _, _ = kw.header
 
         if tmptype == "PARAMS":
