@@ -28,11 +28,11 @@ class PropertyFilter(ModelConfig):
 class Calculation(ModelConfig):
     properties: list[PropertyFilter] = Field(
         min_length=1,
-        description="Property filters; a cell is selected if it passes all of them.",
+        description="Property filters; a cell is selected if it passes all of them. Each filter may use a different date.",
     )
     aggregation: Aggregation = Field(
         default="min",
-        description="Statistic over finite, positive distances: min, max, mean, or median.",
+        description="Statistic over finite, positive distances (grid units, typically meters): min, max, mean, or median.",
     )
     output: NonEmptyString = Field(description="Filename for the scalar result.")
     multiplier: FiniteNumber = Field(
@@ -42,7 +42,7 @@ class Calculation(ModelConfig):
     distance_map: bool | None = Field(
         default=None,
         strict=True,
-        description="Write a per-cell distance map; inherits the top-level verbose setting if omitted.",
+        description="Write a distance map for all grid cells to <output>_map; inherits the top-level distance_map setting if omitted.",
     )
 
     @field_validator("multiplier")

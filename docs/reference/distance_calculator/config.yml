@@ -13,7 +13,7 @@ distance-calculations:
     # Required: True
     type: fault
 
-    # Property filters; a cell is selected if it passes all of them.
+    # Property filters; a cell is selected if it passes all of them. Each filter may use a different date.
     # Required: True
     properties:
       -
@@ -36,7 +36,7 @@ distance-calculations:
         # Default: null
         date: null
 
-    # Statistic over finite, positive distances: min, max, mean, or median.
+    # Statistic over finite, positive distances (grid units, typically meters): min, max, mean, or median.
     # Datatype: string
     # Required: False
     # Default: min
@@ -54,7 +54,7 @@ distance-calculations:
     # Default: 1.0
     multiplier: 1.0
 
-    # Write a per-cell distance map; inherits the top-level verbose setting if omitted.
+    # Write a distance map for all grid cells to <output>_map; inherits the top-level distance_map setting if omitted.
     # Datatype: boolean
     # Required: False
     # Default: null
@@ -72,7 +72,7 @@ distance-calculations:
     # Required: True
     type: well
 
-    # Property filters; a cell is selected if it passes all of them.
+    # Property filters; a cell is selected if it passes all of them. Each filter may use a different date.
     # Required: True
     properties:
       -
@@ -95,7 +95,7 @@ distance-calculations:
         # Default: null
         date: null
 
-    # Statistic over finite, positive distances: min, max, mean, or median.
+    # Statistic over finite, positive distances (grid units, typically meters): min, max, mean, or median.
     # Datatype: string
     # Required: False
     # Default: min
@@ -113,7 +113,7 @@ distance-calculations:
     # Default: 1.0
     multiplier: 1.0
 
-    # Write a per-cell distance map; inherits the top-level verbose setting if omitted.
+    # Write a distance map for all grid cells to <output>_map; inherits the top-level distance_map setting if omitted.
     # Datatype: boolean
     # Required: False
     # Default: null
@@ -131,7 +131,7 @@ distance-calculations:
     # Required: True
     type: polygon
 
-    # Property filters; a cell is selected if it passes all of them.
+    # Property filters; a cell is selected if it passes all of them. Each filter may use a different date.
     # Required: True
     properties:
       -
@@ -154,7 +154,7 @@ distance-calculations:
         # Default: null
         date: null
 
-    # Statistic over finite, positive distances: min, max, mean, or median.
+    # Statistic over finite, positive distances (grid units, typically meters): min, max, mean, or median.
     # Datatype: string
     # Required: False
     # Default: min
@@ -172,7 +172,7 @@ distance-calculations:
     # Default: 1.0
     multiplier: 1.0
 
-    # Write a per-cell distance map; inherits the top-level verbose setting if omitted.
+    # Write a distance map for all grid cells to <output>_map; inherits the top-level distance_map setting if omitted.
     # Datatype: boolean
     # Required: False
     # Default: null
